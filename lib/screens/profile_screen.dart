@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       children: [
                         CustomText(
-                          text: '1M',
+                          text: '100M',
                           fontSize: ScreenUtil().setSp(12),
                           color: Colors.black87,
                           fontWeight: FontWeight.bold,
@@ -276,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         SizedBox(width: ScreenUtil().setWidth(6)),
                         CustomText(
-                          text: '1',
+                          text: '0',
                           fontSize: ScreenUtil().setSp(12),
                           color: Colors.black87,
                           fontWeight: FontWeight.bold,
