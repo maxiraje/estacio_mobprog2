@@ -2,7 +2,8 @@ import 'package:estacio_mobprog1/screens/notification_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:estacio_mobprog1/constant.dart';
-import 'package:estacio_mobprog1/screens/newsfeed_screen.dart';
+import 'newsfeed_screen.dart';
+import 'package:estacio_mobprog1/screens/profile_screen.dart';
 import 'package:estacio_mobprog1/widgets/custom_text.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -45,11 +46,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: PageView(
         controller: _pageController,
-        children: const <Widget>[
+       children: const <Widget>[
           NewsfeedScreen(),
           NotificationScreen(),
           Center(child: Text('Friends Screen')),
-          Center(child: Text('Profile Screen')),
+          ProfileScreen(),
         ],
         onPageChanged: (page) {
           setState(() {

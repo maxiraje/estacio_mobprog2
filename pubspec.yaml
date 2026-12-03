@@ -20,7 +20,7 @@ dev_dependencies:
 
 # important!
 flutter:
+  uses-material-design: true
   assets:
     - assets/icons/
     - assets/images/
-  uses-material-design: true
