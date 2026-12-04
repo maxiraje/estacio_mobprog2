@@ -6,24 +6,113 @@ import 'package:estacio_mobprog1/constant.dart';
 import 'package:estacio_mobprog1/widgets/custom_button.dart';
 import 'package:estacio_mobprog1/widgets/custom_text.dart';
 
+class ProfilePostItem {
+  const ProfilePostItem({
+    required this.author,
+    required this.subtitle,
+    required this.text,
+    required this.imageSource,
+    this.likes = 0,
+  });
+
+  final String author;
+  final String subtitle;
+  final String text;
+  final String imageSource;
+  final int likes;
+}
+
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.userName = 'Estaico, Shane Rose S.',
+    this.avatarImage,
+    this.coverImage,
+    this.followersCount = '100M',
+    this.followingCount = '0',
+    this.postAuthor = 'Haikiyu!',
+    this.postSubtitle = 'I love Anime',
+    this.postText = 'Cant wait for the next season of Haikiyu!',
+    this.postImage = 'https://wallpaperaccess.com/full/1991387.jpg',
+    this.posts,
+    this.initialLikes = 1718,
+    this.aboutBio = 'Mobile & Web Developer • Manila, Philippines',
+  });
+
+  final String userName;
+  final String? avatarImage;
+  final String? coverImage;
+  final String followersCount;
+  final String followingCount;
+  final String postAuthor;
+  final String postSubtitle;
+  final String postText;
+  final String postImage;
+  final List<ProfilePostItem>? posts;
+  final int initialLikes;
+  final String aboutBio;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Profile picture pointing to assets/images/profile.jpg
-  String avatarImageSource = 'assets/images/profile.jpg';
+  late String avatarImageSource;
+  late String coverImageSource;
+  late List<String> photoImageSources;
+  late List<ProfilePostItem> _feedPosts;
+  late List<int> _likesCounts;
+  bool _isFollowing = false;
 
-  String coverImageSource =
-      'assets/images/background.jpg';
+  @override
+  void initState() {
+    super.initState();
+    final passedAvatar = widget.avatarImage?.trim() ?? '';
+    final passedCover = widget.coverImage?.trim() ?? '';
+    final passedPostImage = widget.postImage.trim();
 
-  final List<String> photoImageSources = [
-    'assets/images/profile.jpg',
-    'assets/images/background.jpg',
-  ];
+    avatarImageSource =
+        passedAvatar.isNotEmpty ? passedAvatar : 'assets/images/profile.jpg';
+    coverImageSource =
+        passedCover.isNotEmpty ? passedCover : 'assets/images/background.jpg';
+
+    final defaultPostImage =
+        passedPostImage.isNotEmpty ? passedPostImage : coverImageSource;
+
+    if (widget.posts != null && widget.posts!.isNotEmpty) {
+      _feedPosts = widget.posts!
+          .map(
+            (p) => ProfilePostItem(
+              author: p.author,
+              subtitle: p.subtitle,
+              text: p.text,
+              imageSource:
+                  p.imageSource.trim().isNotEmpty ? p.imageSource.trim() : coverImageSource,
+              likes: p.likes,
+            ),
+          )
+          .toList();
+    } else {
+      _feedPosts = [
+        ProfilePostItem(
+          author: widget.postAuthor,
+          subtitle: widget.postSubtitle,
+          text: widget.postText,
+          imageSource: defaultPostImage,
+          likes: widget.initialLikes,
+        ),
+      ];
+    }
+
+    _likesCounts = _feedPosts.map((p) => p.likes).toList();
+
+    final allPhotos = <String>[
+      avatarImageSource,
+      coverImageSource,
+      ..._feedPosts.map((p) => p.imageSource),
+    ];
+    photoImageSources = allPhotos.toSet().toList();
+  }
 
   Uint8List? _tryDecodeDataUri(String source) {
     final commaIndex = source.indexOf(',');
@@ -100,6 +189,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (updatedSource != null && updatedSource.trim().isNotEmpty && mounted) {
       setState(() {
         avatarImageSource = updatedSource.trim();
+        if (!photoImageSources.contains(avatarImageSource)) {
+          photoImageSources = [avatarImageSource, ...photoImageSources];
+        }
       });
     }
   }
@@ -149,10 +241,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final coverProvider = _resolveImageProvider(coverImageSource);
     final avatarProvider = _resolveImageProvider(avatarImageSource);
+    final tabHeight = (_feedPosts.length * 360.0).clamp(650.0, 2000.0);
 
     return DefaultTabController(
       length: 3,
-      child: Container(
+      child: Material(
         color: const Color(0xFFF6F5FA),
         child: SingleChildScrollView(
           child: Column(
@@ -166,11 +259,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   horizontal: ScreenUtil().setWidth(16),
                   vertical: ScreenUtil().setHeight(12),
                 ),
-                child: CustomText(
-                  text: 'ShinSocial',
-                  fontSize: ScreenUtil().setSp(16),
-                  color: const Color(0xFF1A73E8),
-                  fontWeight: FontWeight.bold,
+                child: Row(
+                  children: [
+                    if (Navigator.canPop(context))
+                      Padding(
+                        padding: EdgeInsets.only(
+                          right: ScreenUtil().setWidth(8),
+                        ),
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context),
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF1A73E8),
+                          ),
+                        ),
+                      ),
+                    CustomText(
+                      text: 'ShinSocial',
+                      fontSize: ScreenUtil().setSp(16),
+                      color: const Color(0xFF1A73E8),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ],
                 ),
               ),
 
@@ -205,7 +315,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             radius: ScreenUtil().setWidth(34),
                             backgroundColor: Colors.grey[200],
                             backgroundImage: avatarProvider,
-                            onBackgroundImageError: (_, __) {},
+                            onBackgroundImageError:
+                                avatarProvider != null ? (_, __) {} : null,
                             child: avatarProvider == null
                                 ? Icon(
                                     Icons.person,
@@ -248,7 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CustomText(
-                      text: 'Estaico, Shane Rose S.',
+                      text: widget.userName,
                       fontSize: ScreenUtil().setSp(16),
                       color: Colors.black87,
                       fontWeight: FontWeight.bold,
@@ -257,7 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       children: [
                         CustomText(
-                          text: '100M',
+                          text: widget.followersCount,
                           fontSize: ScreenUtil().setSp(12),
                           color: Colors.black87,
                           fontWeight: FontWeight.bold,
@@ -276,7 +387,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         SizedBox(width: ScreenUtil().setWidth(6)),
                         CustomText(
-                          text: '0',
+                          text: widget.followingCount,
                           fontSize: ScreenUtil().setSp(12),
                           color: Colors.black87,
                           fontWeight: FontWeight.bold,
@@ -293,9 +404,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       children: [
                         CustomButton(
-                          buttonName: 'Follow',
+                          buttonName: _isFollowing ? 'Following' : 'Follow',
                           buttonType: 'filled',
-                          onPressed: () {},
+                          onPressed: () {
+                            setState(() {
+                              _isFollowing = !_isFollowing;
+                            });
+                          },
                         ),
                         SizedBox(width: ScreenUtil().setWidth(10)),
                         CustomButton(
@@ -356,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               // Tab content area
               SizedBox(
-                height: ScreenUtil().setHeight(600),
+                height: ScreenUtil().setHeight(tabHeight),
                 child: TabBarView(
                   children: [
                     _posts(),
@@ -375,11 +490,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _posts() {
     final avatarProvider = _resolveImageProvider(avatarImageSource);
 
-    return ListView(
+    return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.all(ScreenUtil().setWidth(12)),
-      children: [
-        Container(
+      itemCount: _feedPosts.length,
+      separatorBuilder: (_, __) => SizedBox(height: ScreenUtil().setHeight(12)),
+      itemBuilder: (context, index) {
+        final post = _feedPosts[index];
+        final currentLikes = _likesCounts[index];
+
+        return Container(
           padding: EdgeInsets.all(ScreenUtil().setWidth(12)),
           decoration: BoxDecoration(
             color: const Color(0xFFF2EFF7),
@@ -397,7 +517,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         radius: ScreenUtil().setWidth(16),
                         backgroundColor: Colors.grey[300],
                         backgroundImage: avatarProvider,
-                        onBackgroundImageError: (_, __) {},
+                        onBackgroundImageError:
+                            avatarProvider != null ? (_, __) {} : null,
                         child: avatarProvider == null
                             ? Icon(
                                 Icons.person,
@@ -411,7 +532,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           CustomText(
-                            text: 'Test',
+                            text: post.author,
                             fontSize: ScreenUtil().setSp(13),
                             color: Colors.black87,
                             fontWeight: FontWeight.bold,
@@ -419,7 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Row(
                             children: [
                               CustomText(
-                                text: 'Test ',
+                                text: '${post.subtitle} ',
                                 fontSize: ScreenUtil().setSp(11),
                                 color: Colors.grey,
                               ),
@@ -443,9 +564,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               SizedBox(height: ScreenUtil().setHeight(8)),
               CustomText(
-                text: 'Test',
+                text: post.text,
                 fontSize: ScreenUtil().setSp(13),
                 color: Colors.black87,
+              ),
+              SizedBox(height: ScreenUtil().setHeight(10)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: _buildSmartImage(
+                  post.imageSource,
+                  width: double.infinity,
+                  height: ScreenUtil().setHeight(190),
+                  fit: BoxFit.cover,
+                ),
               ),
               SizedBox(height: ScreenUtil().setHeight(12)),
               const Divider(height: 1),
@@ -453,20 +584,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.thumb_up,
-                        size: ScreenUtil().setSp(15),
-                        color: const Color(0xFF1A73E8),
-                      ),
-                      SizedBox(width: ScreenUtil().setWidth(4)),
-                      CustomText(
-                        text: '0',
-                        fontSize: ScreenUtil().setSp(12),
-                        color: Colors.black87,
-                      ),
-                    ],
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _likesCounts[index] = _likesCounts[index] + 1;
+                      });
+                    },
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.thumb_up,
+                          size: ScreenUtil().setSp(15),
+                          color: const Color(0xFF1A73E8),
+                        ),
+                        SizedBox(width: ScreenUtil().setWidth(4)),
+                        CustomText(
+                          text: '$currentLikes',
+                          fontSize: ScreenUtil().setSp(12),
+                          color: Colors.black87,
+                        ),
+                      ],
+                    ),
                   ),
                   Row(
                     children: [
@@ -507,7 +645,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     radius: ScreenUtil().setWidth(14),
                     backgroundColor: Colors.grey[300],
                     backgroundImage: avatarProvider,
-                    onBackgroundImageError: (_, __) {},
+                    onBackgroundImageError:
+                        avatarProvider != null ? (_, __) {} : null,
                     child: avatarProvider == null
                         ? Icon(
                             Icons.person,
@@ -545,8 +684,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -556,14 +695,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: EdgeInsets.all(ScreenUtil().setWidth(16)),
       children: [
         CustomText(
-          text: 'About Cyrus Rj Robles',
+          text: 'About ${widget.userName}',
           fontSize: ScreenUtil().setSp(14),
           color: Colors.black87,
           fontWeight: FontWeight.bold,
         ),
         SizedBox(height: ScreenUtil().setHeight(8)),
         CustomText(
-          text: 'Mobile & Web Developer • Manila, Philippines',
+          text: widget.aboutBio,
           fontSize: ScreenUtil().setSp(12),
           color: Colors.grey,
         ),
